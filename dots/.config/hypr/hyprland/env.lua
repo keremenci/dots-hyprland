@@ -4,25 +4,14 @@ local home_dir = os.getenv("HOME")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 
 -- Applications
--- Prepend the flatpak/system data dirs without duplicates: this file runs again on every config
--- reload inside the same process, so plain prepending grew XDG_DATA_DIRS by 4 entries per reload
--- (which made fuzzel and other apps that scan it noticeably slow).
-local function prepend_unique(dirs, existing)
-    local seen, out = {}, {}
-    for _, d in ipairs(dirs) do
-        if d ~= "" and not seen[d] then seen[d] = true; out[#out + 1] = d end
+local xdg_data_dirs = os.getenv("XDG_DATA_DIRS") or ""
+for _, dir in ipairs({ "/usr/share", "/usr/local/share", "/var/lib/flatpak/exports/share", home_dir .. "/.local/share/flatpak/exports/share" }) do
+    -- Don't add the same dir again when the config is reloaded
+    if not (":" .. xdg_data_dirs .. ":"):find(":" .. dir .. ":", 1, true) then
+        xdg_data_dirs = xdg_data_dirs == "" and dir or dir .. ":" .. xdg_data_dirs
     end
-    for d in string.gmatch(existing or "", "[^:]+") do
-        if not seen[d] then seen[d] = true; out[#out + 1] = d end
-    end
-    return table.concat(out, ":")
 end
-hl.env("XDG_DATA_DIRS", prepend_unique({
-    home_dir .. "/.local/share/flatpak/exports/share",
-    "/var/lib/flatpak/exports/share",
-    "/usr/local/share",
-    "/usr/share",
-}, os.getenv("XDG_DATA_DIRS")))
+hl.env("XDG_DATA_DIRS", xdg_data_dirs)
 
 -- Themes
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
