@@ -6,6 +6,8 @@
 #
 # TOTP: taken from Ente Auth through the `totp` script next to this one (entries synced into the
 # keyring); VPN_TOTP picks the entry by name. Without a match it asks with a fuzzel prompt.
+# Machine-specific overrides (e.g. the exact VPN_TOTP entry name) live outside the repo
+[ -f "$HOME/.config/ii-work/vpn.env" ] && . "$HOME/.config/ii-work/vpn.env"
 UNIT="${VPN_UNIT:-openvpn-client@virtua.service}"
 DEV="${VPN_DEV:-tun0}"
 VPN_TOTP="${VPN_TOTP:-OpenVPN}"
