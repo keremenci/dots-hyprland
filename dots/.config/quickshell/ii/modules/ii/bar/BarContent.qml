@@ -252,6 +252,11 @@ Item { // Bar content region
                     GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
                 }
 
+                BarTooltip {
+                    hoverTarget: rightSidebarButton
+                    text: Translation.tr("Quick settings and notifications")
+                }
+
                 RowLayout {
                     id: indicatorsRowLayout
                     anchors.centerIn: parent

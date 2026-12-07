@@ -52,6 +52,11 @@ RippleButton {
         }
     }
 
+    BarTooltip {
+        hoverTarget: root
+        text: Translation.tr("Sidebar: work, notes")
+    }
+
     CustomIcon {
         id: distroIcon
         anchors.centerIn: parent

@@ -38,7 +38,8 @@ RippleButton {
         opacity: root.vpnState === "activating" ? 0.6 : 1
     }
 
-    StyledToolTip {
+    BarTooltip {
+        hoverTarget: root
         text: root.connected ? `VPN connected: ${root.address}` : root.vpnState === "activating" ? "VPN connecting…" : "VPN off (click to connect)"
     }
 
