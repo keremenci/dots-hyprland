@@ -15,6 +15,12 @@ LazyLoader {
 
     active: hoverTarget && hoverTarget.containsMouse
 
+    // Centered under the hovered item, but kept fully on screen near the edges
+    function clampToScreen(pos, size, screenSize) {
+        if (pos === undefined || !screenSize) return pos;
+        return Math.max(0, Math.min(pos, screenSize - size));
+    }
+
     component: PanelWindow {
         id: popupWindow
         color: "transparent"
@@ -35,18 +41,18 @@ LazyLoader {
         exclusiveZone: 0
         margins {
             left: {
-                if (!Config.options.bar.vertical) return root.QsWindow?.mapFromItem(
+                if (!Config.options.bar.vertical) return root.clampToScreen(root.QsWindow?.mapFromItem(
                     root.hoverTarget, 
                     (root.hoverTarget.width - popupBackground.implicitWidth) / 2, 0
-                ).x;
+                ).x, popupWindow.implicitWidth, popupWindow.screen?.width);
                 return Appearance.sizes.verticalBarWidth
             }
             top: {
                 if (!Config.options.bar.vertical) return Appearance.sizes.barHeight;
-                return root.QsWindow?.mapFromItem(
+                return root.clampToScreen(root.QsWindow?.mapFromItem(
                     root.hoverTarget, 
                     (root.hoverTarget.height - popupBackground.implicitHeight) / 2, 0
-                ).y;
+                ).y, popupWindow.implicitHeight, popupWindow.screen?.height);
             }
             right: Appearance.sizes.verticalBarWidth
             bottom: Appearance.sizes.barHeight
