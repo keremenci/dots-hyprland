@@ -1,0 +1,27 @@
+# -----------------------------------------------------
+# Capture command output for Claude Code (saved to ~/captures, path copied)
+# -----------------------------------------------------
+
+# cap <cmd...>: run a command, show its output, save it (ANSI stripped) and copy the file path
+cap() {
+    (( $# )) || { echo "usage: cap <command> [args...]" >&2; return 2; }
+    local tmp=$(mktemp)
+    { print -r -- "\$ ${(j: :)${(q-)@}}"; "$@" 2>&1 } | tee "$tmp"
+    local rc=${pipestatus[1]}
+    ~/.config/kitty/capture.sh "${1:t}" < "$tmp"
+    rm -f "$tmp"
+    return $rc
+}
+
+# tfplan [plan args...]: terraform plan to a plan file, then save the plain-text `terraform show`
+# next to it. Apply exactly what was reviewed with: terraform apply <the .tfplan path>
+tfplan() {
+    local dir=~/captures
+    mkdir -p $dir && chmod 700 $dir
+    local base=$dir/$(date +%Y%m%d-%H%M%S)-tfplan-${PWD:t}
+    terraform plan -out="$base.tfplan" "$@" || return
+    terraform show -no-color "$base.tfplan" > "$base.txt" || return
+    printf '%s' "$base.txt" | pbcopy
+    echo "→ $base.txt ($(wc -l < $base.txt) lines, path copied)"
+    echo "  apply this exact plan with: terraform apply $base.tfplan"
+}

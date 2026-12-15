@@ -1,0 +1,118 @@
+# AeroSpace: tiling WM standing in for Hyprland. Docs: https://nikitabobko.github.io/AeroSpace/guide
+# Super on Linux = Option (alt) here; Cmd stays free for macOS app shortcuts.
+# Super+Alt binds from Hyprland use alt-cmd (macOS has only one Option modifier to give).
+
+start-at-login = true
+after-startup-command = []
+
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'auto'
+accordion-padding = 30
+
+# Focus follows the monitor the mouse is on, like Hyprland
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+automatically-unhide-macos-hidden-apps = true
+
+[gaps]   # Hyprland: gaps_in 2, gaps_out 0
+inner.horizontal = 2
+inner.vertical   = 2
+outer.left       = 0
+outer.bottom     = 0
+outer.top        = 0
+outer.right      = 0
+
+[mode.main.binding]
+# Apps
+alt-enter = 'exec-and-forget open -na kitty'
+alt-b     = 'exec-and-forget open -a "Google Chrome"'
+alt-e     = 'exec-and-forget open ~'
+
+# Window
+alt-q       = 'close'
+alt-t       = 'layout floating tiling'                # Float/Tile
+alt-j       = 'layout tiles horizontal vertical'      # Toggle split
+alt-g       = 'layout accordion tiles'                # Group (tabs ≈ accordion)
+alt-d       = 'fullscreen --no-outer-gaps'            # Maximize
+alt-f       = 'macos-native-fullscreen'               # Fullscreen
+alt-semicolon  = 'resize smart -50'
+alt-quote      = 'resize smart +50'
+
+alt-left  = 'focus left'
+alt-right = 'focus right'
+alt-up    = 'focus up'
+alt-down  = 'focus down'
+
+alt-shift-left  = 'resize width -100'
+alt-shift-right = 'resize width +100'
+alt-shift-up    = 'resize height -100'
+alt-shift-down  = 'resize height +100'
+
+alt-cmd-left  = 'move left'
+alt-cmd-right = 'move right'
+alt-cmd-up    = 'move up'
+alt-cmd-down  = 'move down'
+
+# Workspaces
+alt-1 = 'workspace 1'
+alt-2 = 'workspace 2'
+alt-3 = 'workspace 3'
+alt-4 = 'workspace 4'
+alt-5 = 'workspace 5'
+alt-6 = 'workspace 6'
+alt-7 = 'workspace 7'
+alt-8 = 'workspace 8'
+alt-9 = 'workspace 9'
+alt-0 = 'workspace 10'
+alt-shift-1 = 'move-node-to-workspace 1'
+alt-shift-2 = 'move-node-to-workspace 2'
+alt-shift-3 = 'move-node-to-workspace 3'
+alt-shift-4 = 'move-node-to-workspace 4'
+alt-shift-5 = 'move-node-to-workspace 5'
+alt-shift-6 = 'move-node-to-workspace 6'
+alt-shift-7 = 'move-node-to-workspace 7'
+alt-shift-8 = 'move-node-to-workspace 8'
+alt-shift-9 = 'move-node-to-workspace 9'
+alt-shift-0 = 'move-node-to-workspace 10'
+
+alt-tab         = 'workspace --wrap-around next'
+alt-shift-tab   = 'workspace --wrap-around prev'
+alt-ctrl-left   = 'workspace --wrap-around prev'
+alt-ctrl-right  = 'workspace --wrap-around next'
+
+# Scratchpads. AeroSpace has none, so each is a named workspace; pressing the key again
+# jumps back to where you were (--auto-back-and-forth). Needs F-keys as standard function keys
+# (System Settings → Keyboard), or add fn.
+alt-s  = 'workspace --auto-back-and-forth scratch'
+alt-f1 = 'workspace --auto-back-and-forth scratch'
+alt-f2 = 'workspace --auto-back-and-forth music'
+alt-f3 = 'workspace --auto-back-and-forth slack'
+alt-f4 = 'workspace --auto-back-and-forth beekeeper'
+alt-f5 = 'workspace --auto-back-and-forth discord'
+alt-shift-f1 = 'move-node-to-workspace scratch'
+alt-shift-f2 = 'move-node-to-workspace music'
+alt-shift-f3 = 'move-node-to-workspace slack'
+alt-shift-f4 = 'move-node-to-workspace beekeeper'
+alt-shift-f5 = 'move-node-to-workspace discord'
+
+# Utilities
+alt-shift-o = 'exec-and-forget ~/.local/bin/totp pick'
+alt-shift-r = 'reload-config'
+
+# Apps that live on their own scratchpad workspace (as in hypr/custom/rules.lua)
+[[on-window-detected]]
+if.app-id = 'com.tinyspeck.slackmacgap'
+run = 'move-node-to-workspace slack'
+
+[[on-window-detected]]
+if.app-id = 'com.spotify.client'
+run = 'move-node-to-workspace music'
+
+[[on-window-detected]]
+if.app-id = 'io.beekeeperstudio.desktop'
+run = 'move-node-to-workspace beekeeper'
+
+[[on-window-detected]]
+if.app-name-regex-substring = '(discord|webcord|vesktop)'
+run = 'move-node-to-workspace discord'

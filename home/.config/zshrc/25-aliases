@@ -1,0 +1,61 @@
+# -----------------------------------------------------
+# ALIASES
+# -----------------------------------------------------
+
+# -----------------------------------------------------
+# General
+# -----------------------------------------------------
+alias c='clear'
+alias nf='fastfetch'
+alias pf='fastfetch'
+alias ff='fastfetch'
+alias ls='eza --icons=auto'
+alias ll='eza -al --icons=auto'
+alias lt='eza -a --tree --level=1 --icons=auto'
+alias v='$EDITOR'
+alias vim='$EDITOR'
+
+# -----------------------------------------------------
+# Git
+# -----------------------------------------------------
+alias gs="git status"
+alias ga="git add"
+alias gc="git commit -m"
+alias gp="git push"
+alias gpl="git pull"
+alias gst="git stash"
+alias gsp="git stash; git pull"
+alias gfo="git fetch origin"
+alias gcheck="git checkout"
+alias gcredential="git config credential.helper osxkeychain"
+
+# -----------------------------------------------------
+# Kitty SSH Fix
+# -----------------------------------------------------
+[[ "$TERM" == "xterm-kitty" ]] && alias ssh="TERM=xterm-256color ssh"
+
+# -----------------------------------------------------
+# kubectl
+# -----------------------------------------------------
+
+alias k="kubectl"
+
+# -----------------------------------------------------
+# terraform
+# -----------------------------------------------------
+
+alias tf="terraform"
+
+# -----------------------------------------------------
+# Claude Code in kitty: mark the window while claude runs, so kitty passes
+# Ctrl+Shift+C through to Claude Code's own copy (see map in kitty.conf)
+# -----------------------------------------------------
+if [[ "$TERM" == "xterm-kitty" ]]; then
+    claude() {
+        printf '\e]1337;SetUserVar=in_claude=%s\a' "$(printf 1 | base64)"
+        command claude "$@"
+        local rc=$?
+        printf '\e]1337;SetUserVar=in_claude\a'
+        return $rc
+    }
+fi
