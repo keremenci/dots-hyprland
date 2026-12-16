@@ -1,7 +1,6 @@
 # brew bundle --file=Brewfile
 
 tap "hashicorp/tap"
-tap "ente-io/tap"
 tap "nikitabobko/tap"
 
 # Shell and CLI
@@ -18,7 +17,7 @@ brew "kubernetes-cli"
 brew "helm"
 brew "hashicorp/tap/terraform"
 brew "awscli"
-brew "ente-io/tap/ente"   # Ente Auth CLI, used by ~/.local/bin/totp
+brew "ente-cli"            # Ente Auth CLI, used by ~/.local/bin/totp
 
 # Apps
 cask "kitty"
