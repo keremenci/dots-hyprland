@@ -16,6 +16,8 @@ brew "kubernetes-cli"
 brew "helm"
 brew "hashicorp/tap/terraform"
 brew "awscli"
+brew "glab"                # GitLab CLI
+brew "node"
 brew "ente-cli"            # Ente Auth CLI, used by ~/.local/bin/totp
 
 # Apps
