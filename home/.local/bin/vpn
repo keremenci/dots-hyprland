@@ -1,0 +1,164 @@
+#!/usr/bin/env -S python3 -I
+"""Work VPN through Tunnelblick, with the TOTP code filled in by `totp`.
+
+  vpn toggle   connect, or disconnect if it is up (default)
+  vpn up | down | status
+  vpn login    store the VPN username and password in the Keychain (asks, or reads two lines on stdin)
+
+The server uses OpenVPN's static challenge: the password sent is SCRV1:<base64 password>:<base64 code>.
+That one-time value is given to Tunnelblick just before connecting and deleted again afterwards.
+Machine-specific settings live outside the repo, in ~/.config/ii-work/vpn.env:
+  VPN_TOTP="entry name in `totp list`"     VPN_CONFIG="Tunnelblick configuration name" (default: work)
+"""
+import base64
+import getpass
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+ENV_FILE = f"{HOME}/.config/ii-work/vpn.env"
+SERVICE = "work-vpn"
+TIMEOUT = 45
+
+
+def notify_user(msg):
+    subprocess.run(["osascript", "-", msg], input='on run argv\n'
+                   '    display notification (item 1 of argv) with title "VPN"\n'
+                   'end run\n', text=True, capture_output=True)
+
+
+def finish(msg, code=0):
+    print(f"vpn: {msg}", file=sys.stderr if code else sys.stdout)
+    if not sys.stdout.isatty():  # started from Raycast
+        notify_user(msg)
+    sys.exit(code)
+
+
+def settings():
+    conf = {"VPN_TOTP": "OpenVPN", "VPN_CONFIG": "work"}
+    if os.path.exists(ENV_FILE):
+        for line in open(ENV_FILE):
+            m = re.match(r"\s*(?:export\s+)?(\w+)=(.*)", line)
+            if m:
+                conf[m[1]] = " ".join(shlex.split(m[2], comments=True))
+    return conf
+
+
+def b64(s):
+    return base64.b64encode(s.encode()).decode()
+
+
+def quoted(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+# ---------- Keychain (base64 values, written on stdin so they stay out of argv) ----------
+
+def keychain_get(account):
+    r = subprocess.run(["security", "find-generic-password", "-s", SERVICE, "-a", account, "-w"],
+                       capture_output=True, text=True)
+    return base64.b64decode(r.stdout).decode() if r.returncode == 0 else None
+
+
+def keychain_set(account, value):
+    r = subprocess.run(["security", "-i"], capture_output=True, text=True, input=
+                       f'add-generic-password -U -s "{SERVICE}" -a "{account}" -l "Work VPN {account}" -w "{b64(value)}"\n')
+    if r.returncode != 0:
+        finish("could not write to the Keychain", 1)
+
+
+# ---------- Tunnelblick (AppleScript on stdin, for the same reason) ----------
+
+def tunnelblick(body, what):
+    r = subprocess.run(["osascript", "-"], input=f'tell application "Tunnelblick"\n{body}\nend tell\n',
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        number = re.search(r"\((-\d+)\)\s*$", r.stderr)  # the message itself could quote the script
+        hint = " (allow it under Privacy & Security > Automation)" if number and number[1] == "-1743" else ""
+        finish(f"Tunnelblick could not {what}{hint}, error {number[1] if number else 'unknown'}", 1)
+    return r.stdout.strip()
+
+
+def state(config):
+    if subprocess.run(["pgrep", "-xq", "Tunnelblick"]).returncode != 0:
+        return "EXITING"
+    # Tunnelblick supports neither `exists` nor `configuration "name"`, only this form
+    return tunnelblick(f'try\nreturn state of first configuration where name = {quoted(config)}\n'
+                       'on error number -1719\nreturn "MISSING"\nend try', "report its state")
+
+
+def up(conf):
+    config = conf["VPN_CONFIG"]
+    user, password = keychain_get("username"), keychain_get("password")
+    if not user or not password:
+        finish("no login stored; run: vpn login", 1)
+    # TOTP_MIN_LEFT: a code about to roll over may expire before the server checks it
+    r = subprocess.run([f"{HOME}/.local/bin/totp", "code", conf["VPN_TOTP"]], capture_output=True, text=True,
+                       env={**os.environ, "TOTP_MIN_LEFT": "5"})
+    code = r.stdout.strip()
+    if not re.fullmatch(r"\d{6}", code):
+        finish("no TOTP code; check VPN_TOTP in vpn.env", 1)
+    secret = f"SCRV1:{b64(password)}:{b64(code)}"
+    tunnelblick("launch", "start")
+    if state(config) == "MISSING":
+        finish(f"Tunnelblick has no configuration called '{config}'", 1)
+    try:
+        tunnelblick(f"save username {quoted(user)} for {quoted(config)}\n"
+                    f"save password {quoted(secret)} for {quoted(config)}\n"
+                    f"connect {quoted(config)}", "connect")
+        deadline, now = time.time() + TIMEOUT, ""
+        while time.time() < deadline:
+            time.sleep(1)
+            now = state(config)
+            if now == "CONNECTED":
+                break
+    finally:
+        tunnelblick(f"delete all credentials for {quoted(config)}", "clear the one-time password")
+    if now != "CONNECTED":
+        tunnelblick(f"disconnect {quoted(config)}", "disconnect")
+        finish(f"could not connect (last state: {now.lower() or 'unknown'}); see Tunnelblick's log", 1)
+    finish("connected")
+
+
+def down(conf):
+    tunnelblick(f'disconnect {quoted(conf["VPN_CONFIG"])}', "disconnect")
+    finish("disconnected")
+
+
+def login():
+    if sys.stdin.isatty():
+        user, password = input("VPN username: ").strip(), getpass.getpass("VPN password: ")
+    else:
+        user, password = (sys.stdin.read().split("\n") + ["", ""])[:2]
+    if not user or not password:
+        finish("need a username and a password", 1)
+    keychain_set("username", user)
+    keychain_set("password", password)
+    finish("login stored in the Keychain")
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "toggle"
+    if cmd not in ("toggle", "up", "down", "status", "login"):
+        print(__doc__.strip())
+        return
+    if cmd == "login":
+        login()
+    conf = settings()
+    now = state(conf["VPN_CONFIG"])
+    if cmd == "status":
+        print({"CONNECTED": "active", "EXITING": "inactive", "MISSING": "missing"}.get(now, "activating"))
+    elif cmd == "down" or (cmd == "toggle" and now not in ("EXITING", "MISSING")):
+        down(conf)
+    elif now == "CONNECTED":
+        finish("already connected")
+    else:
+        up(conf)
+
+
+if __name__ == "__main__":
+    main(sys.argv)
