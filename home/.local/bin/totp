@@ -20,10 +20,12 @@ import struct
 import subprocess
 import sys
 import time
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 SERVICE = "ente-totp"
 INDEX_SERVICE = "ente-totp-index"
+MAX_LINE = 4000     # `security -i` splits input lines at about 4 KB and would store a cut-off value
+INDEX_CHUNK = 3000  # so a long name index is spread over the accounts "names", "names-2", ...
 
 
 def notify_user(title, msg):
@@ -74,15 +76,17 @@ def totp(uri, at=None):
 
 def _security_stdin(command):
     """Run one `security` command fed on stdin (`security -i`), so secrets stay out of argv."""
+    if len(command.encode()) > MAX_LINE:
+        die("value too long for `security -i`; nothing written for this entry")
     r = subprocess.run(["security", "-i"], input=command + "\n", capture_output=True, text=True)
     if r.returncode != 0 or "error" in r.stderr.lower():
         die(f"security -i failed (exit {r.returncode}); stderr withheld in case it echoes the input")
 
 
 def _quote(value):
-    if any(c in value for c in '"\\\n'):
-        die("value contains a quote, backslash or newline; refusing to pass it to `security -i`")
-    return f'"{value}"'
+    if any(c in value for c in "\r\n\0"):
+        die("value contains a line break; refusing to pass it to `security -i`")
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def _get(service, account):
@@ -96,8 +100,14 @@ def _set(service, account, label, value):
                     f"-l {_quote(label)} -w {_quote(value)}")
 
 
+def _index_account(n):
+    return "names" if n == 1 else f"names-{n}"
+
+
 def keyring_names():
-    raw = _get(INDEX_SERVICE, "names")
+    raw, n = "", 1
+    while part := _get(INDEX_SERVICE, _index_account(n)):
+        raw, n = raw + part, n + 1
     return sorted(json.loads(base64.b64decode(raw))) if raw else []
 
 
@@ -114,7 +124,15 @@ def keyring_del(name):
 
 
 def keyring_set_names(names):
-    _set(INDEX_SERVICE, "names", "Ente TOTP: entry names", base64.b64encode(json.dumps(sorted(names)).encode()).decode())  # base64: no quotes for `security -i`
+    raw = base64.b64encode(json.dumps(sorted(names)).encode()).decode()
+    chunks = [raw[i:i + INDEX_CHUNK] for i in range(0, len(raw), INDEX_CHUNK)]
+    for n, chunk in enumerate(chunks, 1):
+        _set(INDEX_SERVICE, _index_account(n), "Ente TOTP: entry names", chunk)
+    n = len(chunks) + 1  # drop chunks left over from a longer index
+    while _get(INDEX_SERVICE, _index_account(n)):
+        subprocess.run(["security", "delete-generic-password", "-s", INDEX_SERVICE, "-a", _index_account(n)],
+                       capture_output=True)
+        n += 1
 
 
 # ---------- commands ----------
@@ -138,7 +156,8 @@ def cmd_sync():
         base, n = name, 2
         while name in entries:  # duplicate names get a suffix
             name, n = f"{base} #{n}", n + 1
-        entries[name] = line
+        # `security -w` prints non-ASCII values as hex, so store those characters percent-encoded
+        entries[name] = quote(line, safe="%/:?&=+@#,;!$'()*[]~")
     if not entries:
         die(f"export had no TOTP entries ({skipped} lines skipped); keyring left unchanged")
 
