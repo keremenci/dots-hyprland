@@ -22,4 +22,5 @@ brew "ente-cli"            # Ente Auth CLI, used by ~/.local/bin/totp
 cask "kitty"
 cask "raycast"                     # launcher (Super+D search)
 cask "maccy"                       # clipboard history (cliphist)
+cask "tunnelblick"                 # OpenVPN client for the work VPN
 cask "font-fira-code-nerd-font"
