@@ -24,6 +24,7 @@ Then:
 | `.zshrc`, `.config/zshrc/` | Same loader. Homebrew shellenv added; Arch, ML4W, Qtile and Hyprland bits removed; `macos` oh-my-zsh plugin instead of `archlinux`. |
 | `.config/kitty/` | Same keymaps and capture maps (Ctrl+Shift+Y / Ctrl+Shift+Alt+Y). Colours are a snapshot of the ii wallpaper theme (`theme.conf`). Left Option acts as Alt. |
 | `.config/kitty/capture.sh`, `cap`, `tfplan` | `pbcopy` and macOS notifications instead of `wl-copy` / `notify-send`. |
+| `.config/raycast-scripts/new-terminal.sh` | Super+Enter: a new tab if kitty is in front, else a new window. Add the folder in Raycast (Script Commands) and set the hotkey to Option+Enter. |
 | `.local/bin/totp` | Same commands; secrets in the login Keychain (via `security`, never in argv) instead of Secret Service; picker is a macOS list dialog, on Ctrl+Shift+Option+O in kitty. |
 | `.config/nvim`, `.config/ohmyposh`, `.config/fastfetch` | Unchanged. |
 
