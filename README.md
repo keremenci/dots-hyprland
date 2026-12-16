@@ -15,7 +15,7 @@ brew trust --formula hashicorp/tap/terraform   # Homebrew blocks third-party tap
 
 Then:
 - `ente account login --app auth`, then `totp sync`.
-- VPN: add the profile to Tunnelblick as `work`, set `VPN_TOTP` in `~/.config/ii-work/vpn.env`, then `vpn login`.
+- VPN: add the profile to Tunnelblick as `work`, set `VPN_TOTP` in `~/.config/ii-work/vpn.env`, then `vpn login`. In Tunnelblick's settings for it, untick "Disconnect when computer goes to sleep", so it can resume without a new code.
 - Raycast and Maccy: set their hotkeys in-app (e.g. Option+D for Raycast search, Option+V for Maccy).
 
 ## What's here
