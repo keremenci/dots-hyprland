@@ -8,6 +8,7 @@ This branch has its own history; it shares no files with `main`.
 ```sh
 git clone -b macos <this repo> ~/dots-macos
 cd ~/dots-macos
+brew trust --formula hashicorp/tap/terraform   # Homebrew blocks third-party taps until trusted
 ./install.sh --deps   # Homebrew packages, oh-my-zsh + plugins, then symlinks
 ./install.sh          # symlinks only (safe to rerun; existing files become *.pre-dotfiles)
 ```
