@@ -18,6 +18,7 @@ brew "hashicorp/tap/terraform"
 brew "awscli"
 brew "glab"                # GitLab CLI
 brew "node"
+brew "uv"                  # uvx, runs Python-based MCP servers
 brew "ente-cli"            # Ente Auth CLI, used by ~/.local/bin/totp
 
 # Apps
